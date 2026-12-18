@@ -1,0 +1,7 @@
+{
+  "env": "production",
+  "publicKey": "pub_prod_ALWc5UDr3s9LisHv5MCWSz8YNMbwhBAz",
+  "privateKey": "prv_prod_Va4YPJUXSXttJGIAYasweiN7PfLP7QfU",
+  "integritySecret": "prod_integrity_f5bQQ8BIRbh7ZkFIxv57z8W6FAQXujDL",
+  "eventsSecret": ""
+}

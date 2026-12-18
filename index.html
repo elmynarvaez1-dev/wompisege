@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="es"> <head><meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Pagar — Wompi checkout</title><style>:root{color-scheme:dark;--bg: #0f1115;--card: #161a22;--line: #2a3040;--text: #e6e6e6;--muted: #94a3b8;--dim: #64748b;--accent: #3b82f6;--accent-hover: #2563eb;--ok: #4ade80;--warn: #fbbf24;--err: #f87171}*{box-sizing:border-box}body{margin:0;padding:24px;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}.wrap{max-width:640px;margin:0 auto}header.app{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:8px}h1{font-size:20px;margin:0 0 8px}nav{display:flex;gap:8px}nav a{color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}nav a.active,nav a:hover{color:var(--text);border-color:var(--accent)}.badge{display:inline-block;background:#1e293b;border:1px solid #334155;color:var(--muted);padding:2px 8px;border-radius:999px;font-size:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}.card h2{font-size:14px;margin:0 0 12px;color:#cbd5e1;text-transform:uppercase;letter-spacing:.04em}label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}input,select,textarea{width:100%;background:#0b0e14;border:1px solid var(--line);color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px}input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}button,.btn{width:100%;margin-top:16px;background:var(--accent);color:#fff;border:0;padding:12px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}button:hover,.btn:hover{background:var(--accent-hover)}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#334155}pre{background:#0b0e14;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;overflow:auto;white-space:pre-wrap;word-break:break-word}.dim{color:var(--dim)}.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}.pill.pending{background:#422006;color:var(--warn)}.pill.approved{background:#052e16;color:var(--ok)}.pill.declined{background:#450a0a;color:var(--err)}.pill.error{background:#2e1065;color:#c4b5fd}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}code{color:#93c5fd}.hint{font-size:13px;color:var(--dim);margin:0}.banner{margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid #854d0e;background:#422006;color:#fde68a;font-size:13px}.banner a{color:#fff}[hidden]{display:none !important}</style></head> <body> <div class="wrap"> <header class="app"> <div> <h1>Wompi checkout</h1> <p class="hint">Astro + backend Node. Las llaves se configuran en Ajustes.</p> </div> <nav> <a href="/" class="active">Pagar</a> <a href="/settings">Ajustes</a> </nav> </header>  <p> <span class="badge" id="env-badge">sin configurar</span> </p> <p class="hint">
+El backend local tokeniza la tarjeta y crea la transacción con
+<code>is_three_ds: false</code>. Las llaves no salen del servidor.
+</p> <div class="banner" id="setup-banner" hidden>
+Faltan llaves. Abrí <a href="/settings">Ajustes</a> y guardá las de Wompi.
+</div> <form class="card" id="pay-form"> <h2>Datos del pago</h2> <label for="amount">Monto (centavos COP)</label> <input id="amount" value="150000" type="number" min="150000" step="100"> <label for="card_number">Número de tarjeta</label> <input id="card_number" inputmode="numeric" autocomplete="cc-number"> <div class="row"> <div> <label for="exp_month">Mes</label> <input id="exp_month" autocomplete="cc-exp-month"> </div> <div> <label for="exp_year">Año</label> <input id="exp_year" autocomplete="cc-exp-year"> </div> <div> <label for="cvc">CVC</label> <input id="cvc" autocomplete="cc-csc"> </div> </div> <label for="installments">Cuotas</label> <select id="installments"> <option>1</option> <option>2</option> <option>3</option> </select> <label for="email">Email cliente</label> <input id="email" type="email" value="cliente@example.com"> <button id="pay" type="submit">Pagar</button> </form> <div class="card"> <h2>Respuesta de Wompi</h2> <div id="result"><span class="dim">Aún no hay transacción.</span></div> </div>  </div> </body></html> <script type="module">
+const badge = document.getElementById('env-badge');
+const banner = document.getElementById('setup-banner');
+const payButton = document.getElementById('pay');
+const result = document.getElementById('result');
+
+async function loadConfig() {
+  const cfg = await fetch('/api/config').then((response) => response.json());
+  if (cfg.ready) {
+    badge.textContent = `${cfg.env} · ${cfg.base}`;
+    banner.hidden = true;
+    payButton.disabled = false;
+  } else {
+    badge.textContent = 'sin configurar';
+    banner.hidden = false;
+    payButton.disabled = true;
+  }
+  return cfg;
+}
+
+await loadConfig();
+
+document.getElementById('pay-form')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!(await loadConfig()).ready) return;
+
+  payButton.disabled = true;
+  payButton.textContent = 'Procesando…';
+  result.innerHTML = '<span class="dim">Enviando transacción…</span>';
+
+  try {
+    const response = await fetch('/api/pay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: document.getElementById('amount').value,
+        card_number: document.getElementById('card_number').value,
+        exp_month: document.getElementById('exp_month').value,
+        exp_year: document.getElementById('exp_year').value,
+        cvc: document.getElementById('cvc').value,
+        installments: document.getElementById('installments').value,
+        email: document.getElementById('email').value,
+      }),
+    });
+    const data = await response.json();
+
+    if (!response.ok || data.error) {
+      result.innerHTML = `<pre class="err">${JSON.stringify(data, null, 2)}</pre>`;
+      return;
+    }
+
+    const tx = data.transaction || {};
+    const pillClasses = { APPROVED: 'approved', PENDING: 'pending', DECLINED: 'declined', ERROR: 'error' };
+    const pill = `<span class="pill ${pillClasses[tx.status] || 'error'}">${tx.status || 'ERROR'}</span>`;
+
+    result.innerHTML = `
+        <table>
+          <tr><th>Estado</th><td>${pill}</td></tr>
+          <tr><th>status_message</th><td>${tx.status_message || '—'}</td></tr>
+          <tr><th>Tarjeta</th><td>${data.card?.brand || ''} •••• ${data.card?.last_four || ''}</td></tr>
+          <tr><th>is_three_ds</th><td><code>${tx.is_three_ds}</code></td></tr>
+          <tr><th>three_ds_auth</th><td><code>${tx.three_ds_auth == null ? 'null' : JSON.stringify(tx.three_ds_auth)}</code></td></tr>
+        </table>
+        <p class="hint" style="margin:10px 0 4px">POST /transactions enviado:</p>
+        <pre>${JSON.stringify(data.wompi_request_sent, null, 2)}</pre>
+        <p class="hint" style="margin:10px 0 4px">Respuesta completa:</p>
+        <pre>${JSON.stringify(data, null, 2)}</pre>
+      `;
+  } catch (error) {
+    result.innerHTML = `<pre class="err">${error}</pre>`;
+  } finally {
+    payButton.textContent = 'Pagar';
+    await loadConfig();
+  }
+});
+</script>

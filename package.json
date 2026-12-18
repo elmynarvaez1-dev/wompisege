@@ -1,0 +1,9 @@
+{
+  "name": "wompi-checkout",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wompi checkout (réplica local sin dependencias): página de pago + ajustes protegidos",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
